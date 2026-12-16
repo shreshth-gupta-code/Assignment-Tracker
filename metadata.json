@@ -1,0 +1,6 @@
+{
+  "name": "Assignment Tracker",
+  "description": "Track, edit, and organize assignments sorted by deadline. Features audible alarms, local push notifications, and a real-time home screen widget.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

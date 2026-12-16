@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_task_row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:layout_marginBottom="8dp"
+    android:padding="8dp"
+    android:background="@drawable/widget_item_normal_bg">
+
+    <!-- Checkbox ImageButton/ImageView -->
+    <ImageView
+        android:id="@+id/widget_checkbox"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:padding="4dp"
+        android:layout_marginRight="6dp"
+        android:src="@drawable/ic_widget_checkbox_unchecked"
+        android:contentDescription="Complete Task"
+        android:scaleType="centerInside"
+        android:clickable="true"
+        android:focusable="true"/>
+
+    <!-- Information Column -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <ImageView
+                android:id="@+id/widget_warning_icon"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginEnd="6dp"
+                android:src="@drawable/ic_warning_triangle"
+                android:visibility="gone"
+                android:contentDescription="Overdue warning" />
+
+            <TextView
+                android:id="@+id/widget_task_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Task Title"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:singleLine="true"/>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/widget_task_date"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Deadline: June 18 10:00"
+            android:textColor="#CFD8DC"
+            android:textSize="12sp"/>
+    </LinearLayout>
+
+    <!-- Priority Badge -->
+    <TextView
+        android:id="@+id/widget_task_priority"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="6dp"
+        android:text="HIGH"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:textColor="#FF5252"/>
+</LinearLayout>
