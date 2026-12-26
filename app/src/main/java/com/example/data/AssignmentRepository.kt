@@ -6,7 +6,6 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import com.example.receiver.AssignmentAlarmReceiver
 import com.example.widget.AssignmentWidgetProvider
 import com.example.MainActivity
@@ -109,19 +108,11 @@ class AssignmentRepository(private val context: Context, private val dao: Assign
             } catch (e: Exception) {
                 // Safe fallback if AlarmClock mode is not permitted or fails
                 try {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                        alarmManager.setExactAndAllowWhileIdle(
-                            AlarmManager.RTC_WAKEUP,
-                            alarmTime,
-                            pendingIntent
-                        )
-                    } else {
-                        alarmManager.setExact(
-                            AlarmManager.RTC_WAKEUP,
-                            alarmTime,
-                            pendingIntent
-                        )
-                    }
+                    alarmManager.setExactAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        alarmTime,
+                        pendingIntent
+                    )
                 } catch (ex: Exception) {
                     // Final fallback - inexact alarm
                     alarmManager.set(

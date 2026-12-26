@@ -49,6 +49,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import android.content.Context
 import android.net.Uri
@@ -80,7 +82,7 @@ class MainActivity : ComponentActivity() {
                     themeMode = themeMode,
                     onThemeModeChange = { newMode ->
                         themeMode = newMode
-                        sharedPreferences.edit().putString("theme_mode", newMode).apply()
+                        sharedPreferences.edit { putString("theme_mode", newMode) }
                     }
                 )
             }
@@ -651,11 +653,12 @@ fun AssignmentTrackerApp(
                 assignment = editingAssignment,
                 onDismiss = { isFormOpen = false },
                 onSave = { name, desc, deadline, hasAlarm, alarmMinutesBefore, priority, alertTimesStr, hasRepeat, repeatDeadline ->
-                    if (editingAssignment == null) {
+                    val current = editingAssignment
+                    if (current == null) {
                         viewModel.addAssignment(name, desc, deadline, hasAlarm, alarmMinutesBefore, priority, alertTimesStr, hasRepeat, repeatDeadline)
                     } else {
                         viewModel.updateAssignment(
-                            editingAssignment!!.copy(
+                            current.copy(
                                 name = name,
                                 description = desc,
                                 deadline = deadline,
@@ -682,49 +685,49 @@ fun AssignmentTrackerApp(
             alarmVolume = alarmVolume,
             onAlarmVolumeChange = { vol ->
                 alarmVolume = vol
-                sharedPreferences.edit().putFloat("alarm_volume", vol).apply()
+                sharedPreferences.edit { putFloat("alarm_volume", vol) }
             },
             alarmBuzzDuration = alarmBuzzDuration,
             onAlarmBuzzDurationChange = { dur ->
                 alarmBuzzDuration = dur
-                sharedPreferences.edit().putInt("alarm_buzz_duration", dur).apply()
+                sharedPreferences.edit { putInt("alarm_buzz_duration", dur) }
             },
             alarmToneUriStr = alarmToneUriStr,
             onAlarmToneUriChange = { uri ->
                 alarmToneUriStr = uri
-                sharedPreferences.edit().putString("alarm_tone_uri", uri).apply()
+                sharedPreferences.edit { putString("alarm_tone_uri", uri) }
             },
             alarmMode = alarmMode,
             onAlarmModeChange = { mode ->
                 alarmMode = mode
-                sharedPreferences.edit().putString("alarm_mode", mode).apply()
+                sharedPreferences.edit { putString("alarm_mode", mode) }
             },
             autoDeleteEnabled = autoDeleteEnabled,
             onAutoDeleteEnabledChange = { enabled ->
                 autoDeleteEnabled = enabled
-                sharedPreferences.edit().putBoolean("auto_delete_enabled", enabled).apply()
+                sharedPreferences.edit { putBoolean("auto_delete_enabled", enabled) }
                 viewModel.runAutoDelete()
             },
             autoDeleteDays = autoDeleteDays,
             onAutoDeleteDaysChange = { days ->
                 autoDeleteDays = days
-                sharedPreferences.edit().putInt("auto_delete_days", days).apply()
+                sharedPreferences.edit { putInt("auto_delete_days", days) }
                 viewModel.runAutoDelete()
             },
             widgetTheme = widgetTheme,
             onWidgetThemeChange = { theme ->
                 widgetTheme = theme
-                sharedPreferences.edit()
-                    .putString(AssignmentWidgetProvider.KEY_WIDGET_THEME, theme)
-                    .apply()
+                sharedPreferences.edit {
+                    putString(AssignmentWidgetProvider.KEY_WIDGET_THEME, theme)
+                }
                 viewModel.refreshWidgets()
             },
             widgetOpacity = widgetOpacity,
             onWidgetOpacityChange = { opacity ->
                 widgetOpacity = opacity
-                sharedPreferences.edit()
-                    .putInt(AssignmentWidgetProvider.KEY_WIDGET_OPACITY, opacity)
-                    .apply()
+                sharedPreferences.edit {
+                    putInt(AssignmentWidgetProvider.KEY_WIDGET_OPACITY, opacity)
+                }
                 viewModel.refreshWidgets()
             }
         )
@@ -1917,8 +1920,9 @@ fun AssignmentFormDialog(
                     } else {
                         val alertTimesStr = alertTimes.sorted().joinToString(",")
                         val hasAlarmComputed = alertTimes.isNotEmpty()
-                        val computedAlarmMinutes = if (hasAlarmComputed) {
-                            val diffMs = calendar.timeInMillis - alertTimes.minOrNull()!!
+                        val earliestAlert = alertTimes.minOrNull()
+                        val computedAlarmMinutes = if (earliestAlert != null) {
+                            val diffMs = calendar.timeInMillis - earliestAlert
                             val diffMinutes = (diffMs / (60L * 1000L)).toInt()
                             diffMinutes.coerceAtLeast(0)
                         } else {
@@ -1949,20 +1953,21 @@ fun AssignmentFormDialog(
         shape = RoundedCornerShape(20.dp)
     )
 
-    if (editingAlertIndex != null && editingAlertIndex!! in alertTimes.indices) {
-        val targetAlertTimestamp = alertTimes[editingAlertIndex!!]
+    val currentAlertIndex = editingAlertIndex
+    if (currentAlertIndex != null && currentAlertIndex in alertTimes.indices) {
+        val targetAlertTimestamp = alertTimes[currentAlertIndex]
         AlertConfigDialog(
             initialTimestamp = targetAlertTimestamp,
             deadlineTimestamp = calendar.timeInMillis,
             onDismiss = { editingAlertIndex = null },
             onSave = { updatedTimestamp ->
                 val newList = alertTimes.toMutableList()
-                newList[editingAlertIndex!!] = updatedTimestamp
+                newList[currentAlertIndex] = updatedTimestamp
                 alertTimes = newList
                 editingAlertIndex = null
             },
             onDelete = {
-                alertTimes = alertTimes.filterIndexed { i, _ -> i != editingAlertIndex }
+                alertTimes = alertTimes.filterIndexed { i, _ -> i != currentAlertIndex }
                 editingAlertIndex = null
             }
         )
@@ -3377,7 +3382,7 @@ fun SettingsDialog(
 
 fun getAudioFileName(context: android.content.Context, uriString: String?): String {
     if (uriString.isNullOrBlank()) return "Default System Alarm"
-    val uri = android.net.Uri.parse(uriString)
+    val uri = uriString.toUri()
     var name = "Custom Audio Track"
     try {
         context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->

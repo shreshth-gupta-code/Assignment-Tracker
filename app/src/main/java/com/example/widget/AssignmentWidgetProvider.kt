@@ -7,10 +7,10 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
-import android.net.Uri
 import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
+import androidx.core.net.toUri
 import com.example.MainActivity
 import com.example.R
 import com.example.data.AppDatabase
@@ -173,7 +173,7 @@ class AssignmentWidgetProvider : AppWidgetProvider() {
                 // Bind the scrollable ListView to AssignmentWidgetService
                 val serviceIntent = Intent(context, AssignmentWidgetService::class.java).apply {
                     putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                    data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME)) // Unique string to bypass adapter cache
+                    data = toUri(Intent.URI_INTENT_SCHEME).toUri() // Unique string to bypass adapter cache
                 }
                 views.setRemoteAdapter(R.id.widget_list, serviceIntent)
                 views.setEmptyView(R.id.widget_list, R.id.widget_empty_text)

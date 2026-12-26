@@ -6,15 +6,18 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.media.AudioManager
+import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.Ringtone
 import android.media.RingtoneManager
-import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
+import androidx.core.net.toUri
 import com.example.MainActivity
 
 object AlarmPlayerManager {
@@ -22,6 +25,16 @@ object AlarmPlayerManager {
     private var ringtone: Ringtone? = null
     private val autoStopHandler = Handler(Looper.getMainLooper())
     private var autoStopRunnable: Runnable? = null
+
+    private fun getVibrator(context: Context): Vibrator? {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val manager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+            manager?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+    }
 
     @Synchronized
     fun startAlarm(context: Context, toneUriString: String?, alarmVolume: Float, durationSeconds: Int, alarmMode: String) {
@@ -34,11 +47,10 @@ object AlarmPlayerManager {
 
         if (alarmMode == "vibration") {
             try {
-                val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
-                vibrator?.let { v ->
+                getVibrator(context)?.let { v ->
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         val pattern = longArrayOf(0, 500, 500)
-                        v.vibrate(android.os.VibrationEffect.createWaveform(pattern, 0))
+                        v.vibrate(VibrationEffect.createWaveform(pattern, 0))
                     } else {
                         @Suppress("DEPRECATION")
                         v.vibrate(longArrayOf(0, 500, 500), 0)
@@ -53,16 +65,21 @@ object AlarmPlayerManager {
 
         try {
             val audioUri = if (alarmMode == "custom" && !toneUriString.isNullOrBlank()) {
-                Uri.parse(toneUriString)
+                toneUriString.toUri()
             } else {
                 RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                     ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
                     ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
             }
 
+            val audioAttributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+
             val player = MediaPlayer().apply {
                 setDataSource(context, audioUri)
-                setAudioStreamType(AudioManager.STREAM_ALARM)
+                setAudioAttributes(audioAttributes)
                 setVolume(alarmVolume, alarmVolume)
                 isLooping = true
                 setOnPreparedListener { mp ->
@@ -74,11 +91,10 @@ object AlarmPlayerManager {
 
             // Also trigger vibration in alarm/custom mode
             try {
-                val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
-                vibrator?.let { v ->
+                getVibrator(context)?.let { v ->
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         val pattern = longArrayOf(0, 500, 500)
-                        v.vibrate(android.os.VibrationEffect.createWaveform(pattern, 0))
+                        v.vibrate(VibrationEffect.createWaveform(pattern, 0))
                     } else {
                         @Suppress("DEPRECATION")
                         v.vibrate(longArrayOf(0, 500, 500), 0)
@@ -93,7 +109,7 @@ object AlarmPlayerManager {
             e.printStackTrace()
             try {
                 val fallbackUri = if (alarmMode == "custom" && !toneUriString.isNullOrBlank()) {
-                    Uri.parse(toneUriString)
+                    toneUriString.toUri()
                 } else {
                     RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                         ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
@@ -128,8 +144,7 @@ object AlarmPlayerManager {
 
         try {
             context?.let { ctx ->
-                val vibrator = ctx.getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
-                vibrator?.cancel()
+                getVibrator(ctx)?.cancel()
             }
         } catch (e: Exception) {
             e.printStackTrace()
