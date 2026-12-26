@@ -1,3 +1,17 @@
 <resources>
     <string name="app_name">Assignment Tracker</string>
+    <string name="settings_widget_theme_label">6. WIDGET THEME</string>
+    <string name="widget_theme_default">Default</string>
+    <string name="widget_theme_transparent">Transparent</string>
+    <string name="widget_opacity_label">Background Opacity</string>
+    <string name="widget_opacity_clear">Clear</string>
+    <string name="widget_opacity_light">Light</string>
+    <string name="widget_opacity_frosted">Frosted</string>
+    <string name="widget_opacity_smoked">Smoked</string>
+    <string name="widget_preview_label">LIVE PREVIEW</string>
+    <string name="widget_preview_title">Assignments Tracker</string>
+    <string name="widget_preview_pending">2 Pending</string>
+    <string name="widget_preview_sample_task">Submit Math Homework</string>
+    <string name="widget_preview_sample_date">Deadline: Today, 18:00</string>
+    <string name="widget_preview_sample_priority">HIGH</string>
 </resources>

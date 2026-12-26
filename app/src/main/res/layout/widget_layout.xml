@@ -31,7 +31,11 @@
             android:text="Assignments Tracker"
             android:textStyle="bold"
             android:textColor="#FFFFFF"
-            android:textSize="13sp" />
+            android:textSize="13sp"
+            android:shadowColor="#99000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="2.5" />
 
         <TextView
             android:id="@+id/widget_count"
@@ -40,7 +44,11 @@
             android:text="0 Pending"
             android:textColor="#80DEEA"
             android:textSize="11sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:shadowColor="#99000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="2.5" />
     </LinearLayout>
 
     <!-- Progress Indicator Row -->
@@ -71,10 +79,15 @@
             android:text="0%"
             android:textColor="#80DEEA"
             android:textSize="10sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:shadowColor="#99000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="2.5" />
     </LinearLayout>
 
     <FrameLayout
+        android:id="@+id/widget_divider"
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:background="#15FFFFFF"
@@ -86,10 +99,14 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="No pending assignments! 🎉"
-        android:textColor="#90A4AE"
+        android:textColor="#B0BEC5"
         android:textSize="11sp"
         android:visibility="gone"
         android:gravity="center"
+        android:shadowColor="#99000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="2.5"
         android:layout_marginTop="12dp"/>
 
     <!-- Scrollable Assignments ListView -->

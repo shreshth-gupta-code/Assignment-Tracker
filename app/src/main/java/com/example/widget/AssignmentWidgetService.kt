@@ -22,6 +22,7 @@ class AssignmentWidgetService : RemoteViewsService() {
 class AssignmentWidgetFactory(private val context: Context) : RemoteViewsService.RemoteViewsFactory {
 
     private var assignmentList: List<Assignment> = emptyList()
+    private var isTransparentTheme: Boolean = false
 
     override fun onCreate() {
         // Init cache
@@ -29,6 +30,16 @@ class AssignmentWidgetFactory(private val context: Context) : RemoteViewsService
 
     override fun onDataSetChanged() = runBlocking {
         try {
+            val prefs = context.getSharedPreferences(
+                AssignmentWidgetProvider.PREFS_NAME,
+                Context.MODE_PRIVATE
+            )
+            val theme = prefs.getString(
+                AssignmentWidgetProvider.KEY_WIDGET_THEME,
+                AssignmentWidgetProvider.THEME_DEFAULT
+            )
+            isTransparentTheme = theme == AssignmentWidgetProvider.THEME_TRANSPARENT
+
             val db = AppDatabase.getDatabase(context)
             val dao = db.assignmentDao()
             assignmentList = dao.getPendingAssignmentsList()
@@ -73,7 +84,12 @@ class AssignmentWidgetFactory(private val context: Context) : RemoteViewsService
         // Highlight overdue tasks warning red with warning symbol
         val isOverdue = task.deadline < System.currentTimeMillis()
         if (isOverdue) {
-            views.setInt(R.id.widget_task_row, "setBackgroundResource", R.drawable.widget_item_overdue_bg)
+            val overdueBg = if (isTransparentTheme) {
+                R.drawable.widget_item_overdue_transparent_bg
+            } else {
+                R.drawable.widget_item_overdue_bg
+            }
+            views.setInt(R.id.widget_task_row, "setBackgroundResource", overdueBg)
             views.setViewVisibility(R.id.widget_warning_icon, View.VISIBLE)
             views.setTextColor(R.id.widget_task_date, 0xFFFF8A80.toInt())
         } else {

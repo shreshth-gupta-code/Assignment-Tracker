@@ -30,7 +30,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
@@ -39,6 +41,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,6 +58,7 @@ import com.example.data.Assignment
 import com.example.receiver.AlarmPlayerManager
 import com.example.ui.AssignmentViewModel
 import com.example.ui.theme.MyApplicationTheme
+import com.example.widget.AssignmentWidgetProvider
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -113,6 +118,17 @@ fun AssignmentTrackerApp(
     var alarmMode by remember { mutableStateOf(sharedPreferences.getString("alarm_mode", "alarm") ?: "alarm") }
     var autoDeleteEnabled by remember { mutableStateOf(sharedPreferences.getBoolean("auto_delete_enabled", false)) }
     var autoDeleteDays by remember { mutableStateOf(sharedPreferences.getInt("auto_delete_days", 30)) }
+    var widgetTheme by remember {
+        mutableStateOf(
+            sharedPreferences.getString(
+                AssignmentWidgetProvider.KEY_WIDGET_THEME,
+                AssignmentWidgetProvider.THEME_DEFAULT
+            ) ?: AssignmentWidgetProvider.THEME_DEFAULT
+        )
+    }
+    var widgetOpacity by remember {
+        mutableStateOf(sharedPreferences.getInt(AssignmentWidgetProvider.KEY_WIDGET_OPACITY, 25))
+    }
     var isStatsExpanded by remember { mutableStateOf(false) }
 
     // Android 13+ Notification permission checking
@@ -694,6 +710,22 @@ fun AssignmentTrackerApp(
                 autoDeleteDays = days
                 sharedPreferences.edit().putInt("auto_delete_days", days).apply()
                 viewModel.runAutoDelete()
+            },
+            widgetTheme = widgetTheme,
+            onWidgetThemeChange = { theme ->
+                widgetTheme = theme
+                sharedPreferences.edit()
+                    .putString(AssignmentWidgetProvider.KEY_WIDGET_THEME, theme)
+                    .apply()
+                viewModel.refreshWidgets()
+            },
+            widgetOpacity = widgetOpacity,
+            onWidgetOpacityChange = { opacity ->
+                widgetOpacity = opacity
+                sharedPreferences.edit()
+                    .putInt(AssignmentWidgetProvider.KEY_WIDGET_OPACITY, opacity)
+                    .apply()
+                viewModel.refreshWidgets()
             }
         )
     }
@@ -2675,7 +2707,11 @@ fun SettingsDialog(
     autoDeleteEnabled: Boolean,
     onAutoDeleteEnabledChange: (Boolean) -> Unit,
     autoDeleteDays: Int,
-    onAutoDeleteDaysChange: (Int) -> Unit
+    onAutoDeleteDaysChange: (Int) -> Unit,
+    widgetTheme: String,
+    onWidgetThemeChange: (String) -> Unit,
+    widgetOpacity: Int,
+    onWidgetOpacityChange: (Int) -> Unit
 ) {
     if (!isOpen) return
 
@@ -3038,6 +3074,287 @@ fun SettingsDialog(
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Feature 6: Widget Theme (Default / Transparent with opacity presets & live preview)
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = stringResource(R.string.settings_widget_theme_label),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            val widgetThemes = listOf(
+                                AssignmentWidgetProvider.THEME_DEFAULT to stringResource(R.string.widget_theme_default),
+                                AssignmentWidgetProvider.THEME_TRANSPARENT to stringResource(R.string.widget_theme_transparent)
+                            )
+                            widgetThemes.forEach { (themeKey, themeLabel) ->
+                                val isSelected = widgetTheme == themeKey
+                                Button(
+                                    onClick = { onWidgetThemeChange(themeKey) },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                                        contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    ),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp)
+                                        .testTag("widget_theme_btn_$themeKey"),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                                ) {
+                                    Text(themeLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+
+                        if (widgetTheme == AssignmentWidgetProvider.THEME_TRANSPARENT) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.widget_opacity_label),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = "$widgetOpacity%",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    val presets = listOf(
+                                        0 to stringResource(R.string.widget_opacity_clear),
+                                        25 to stringResource(R.string.widget_opacity_light),
+                                        50 to stringResource(R.string.widget_opacity_frosted),
+                                        75 to stringResource(R.string.widget_opacity_smoked)
+                                    )
+                                    presets.forEach { (value, label) ->
+                                        val isSelected = when (value) {
+                                            0 -> widgetOpacity < 15
+                                            25 -> widgetOpacity in 15..39
+                                            50 -> widgetOpacity in 40..64
+                                            else -> widgetOpacity >= 65
+                                        }
+                                        Button(
+                                            onClick = { onWidgetOpacityChange(value) },
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                                                contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                            ),
+                                            shape = RoundedCornerShape(10.dp),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .heightIn(min = 48.dp)
+                                                .testTag("widget_opacity_btn_$value"),
+                                            contentPadding = PaddingValues(horizontal = 2.dp, vertical = 6.dp)
+                                        ) {
+                                            Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Live Widget Preview over wallpaper-style gradient backdrop
+                        val isTransparent = widgetTheme == AssignmentWidgetProvider.THEME_TRANSPARENT
+                        val previewBgColor = if (isTransparent) {
+                            when {
+                                widgetOpacity < 15 -> Color(0x00000000)
+                                widgetOpacity < 40 -> Color(0x400F1722)
+                                widgetOpacity < 65 -> Color(0x800F1722)
+                                else -> Color(0xBF0F1722)
+                            }
+                        } else {
+                            Color(0xFF1E2A38)
+                        }
+                        val previewBorderColor = if (isTransparent) {
+                            if (widgetOpacity < 15) Color(0x66FFFFFF) else Color(0x80FFFFFF)
+                        } else {
+                            Color(0xFF2C3A4E)
+                        }
+                        val previewShadow = Shadow(
+                            color = Color(0x99000000),
+                            offset = Offset(0f, 1f),
+                            blurRadius = 3f
+                        )
+
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = stringResource(R.string.widget_preview_label),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                letterSpacing = 1.sp
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(
+                                        Brush.linearGradient(
+                                            colors = listOf(
+                                                Color(0xFF6A4C93),
+                                                Color(0xFF3E7CB1),
+                                                Color(0xFF4FB0C6),
+                                                Color(0xFFF3A712)
+                                            )
+                                        )
+                                    )
+                                    .padding(12.dp)
+                                    .testTag("widget_theme_preview")
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(previewBgColor)
+                                        .border(1.dp, previewBorderColor, RoundedCornerShape(14.dp))
+                                        .padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Image(
+                                                painter = painterResource(id = R.drawable.img_app_logo),
+                                                contentDescription = null,
+                                                modifier = Modifier
+                                                    .size(14.dp)
+                                                    .clip(RoundedCornerShape(3.dp))
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.widget_preview_title),
+                                                style = TextStyle(
+                                                    color = Color.White,
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    shadow = previewShadow
+                                                )
+                                            )
+                                        }
+                                        Text(
+                                            text = stringResource(R.string.widget_preview_pending),
+                                            style = TextStyle(
+                                                color = Color(0xFF80DEEA),
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                shadow = previewShadow
+                                            )
+                                        )
+                                    }
+
+                                    // Mini progress bar
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(4.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    if (isTransparent) Color(0x4DFFFFFF) else Color(0x33FFFFFF)
+                                                )
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth(0.6f)
+                                                    .fillMaxHeight()
+                                                    .clip(CircleShape)
+                                                    .background(Color(0xFF80DEEA))
+                                            )
+                                        }
+                                        Text(
+                                            text = "60%",
+                                            style = TextStyle(
+                                                color = Color(0xFF80DEEA),
+                                                fontSize = 9.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                shadow = previewShadow
+                                            )
+                                        )
+                                    }
+
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(1.dp)
+                                            .background(
+                                                if (isTransparent) Color(0x38FFFFFF) else Color(0x15FFFFFF)
+                                            )
+                                    )
+
+                                    // Mini sample task row
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(14.dp)
+                                                .border(1.5.dp, Color(0xFFCFD8DC), CircleShape)
+                                        )
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = stringResource(R.string.widget_preview_sample_task),
+                                                style = TextStyle(
+                                                    color = Color.White,
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    shadow = previewShadow
+                                                ),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.widget_preview_sample_date),
+                                                style = TextStyle(
+                                                    color = Color(0xFFCFD8DC),
+                                                    fontSize = 9.sp,
+                                                    shadow = previewShadow
+                                                )
+                                            )
+                                        }
+                                        Text(
+                                            text = stringResource(R.string.widget_preview_sample_priority),
+                                            style = TextStyle(
+                                                color = Color(0xFFFF5252),
+                                                fontSize = 9.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                shadow = previewShadow
+                                            )
+                                        )
+                                    }
                                 }
                             }
                         }

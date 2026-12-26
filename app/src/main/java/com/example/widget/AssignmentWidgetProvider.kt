@@ -6,7 +6,9 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.net.Uri
+import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
 import com.example.MainActivity
@@ -103,6 +105,11 @@ class AssignmentWidgetProvider : AppWidgetProvider() {
     companion object {
         const val ACTION_COMPLETE_TASK = "com.example.widget.ACTION_COMPLETE_TASK"
         const val EXTRA_TASK_ID = "com.example.widget.EXTRA_TASK_ID"
+        const val PREFS_NAME = "assignment_tracker_settings"
+        const val KEY_WIDGET_THEME = "widget_theme"
+        const val KEY_WIDGET_OPACITY = "widget_opacity"
+        const val THEME_DEFAULT = "default"
+        const val THEME_TRANSPARENT = "transparent"
 
         fun updateAppWidget(
             context: Context,
@@ -113,6 +120,36 @@ class AssignmentWidgetProvider : AppWidgetProvider() {
         ) {
             try {
                 val views = RemoteViews(context.packageName, R.layout.widget_layout)
+
+                // Read widget theme & opacity preferences
+                val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                val widgetTheme = prefs.getString(KEY_WIDGET_THEME, THEME_DEFAULT) ?: THEME_DEFAULT
+                val widgetOpacity = prefs.getInt(KEY_WIDGET_OPACITY, 25)
+                val isTransparent = widgetTheme == THEME_TRANSPARENT
+
+                val bgDrawable = if (isTransparent) {
+                    when {
+                        widgetOpacity < 15 -> R.drawable.widget_shape_transparent_clear
+                        widgetOpacity < 40 -> R.drawable.widget_shape_transparent_25
+                        widgetOpacity < 65 -> R.drawable.widget_shape_transparent_50
+                        else -> R.drawable.widget_shape_transparent_75
+                    }
+                } else {
+                    R.drawable.widget_shape_bg
+                }
+                views.setInt(R.id.widget_background, "setBackgroundResource", bgDrawable)
+
+                val dividerColor = if (isTransparent) 0x38FFFFFF else 0x15FFFFFF
+                views.setInt(R.id.widget_divider, "setBackgroundColor", dividerColor)
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    val trackColor = if (isTransparent) 0x4DFFFFFF else 0x33FFFFFF
+                    views.setColorStateList(
+                        R.id.widget_progress_bar,
+                        "setProgressBackgroundTintList",
+                        ColorStateList.valueOf(trackColor)
+                    )
+                }
 
                 // Setup Widget click to open Main app activity
                 val intent = Intent(context, MainActivity::class.java)

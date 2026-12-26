@@ -53,7 +53,11 @@
                 android:textColor="#FFFFFF"
                 android:textSize="14sp"
                 android:textStyle="bold"
-                android:singleLine="true"/>
+                android:singleLine="true"
+                android:shadowColor="#99000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="2.5"/>
         </LinearLayout>
 
         <TextView
@@ -62,7 +66,11 @@
             android:layout_height="wrap_content"
             android:text="Deadline: June 18 10:00"
             android:textColor="#CFD8DC"
-            android:textSize="12sp"/>
+            android:textSize="12sp"
+            android:shadowColor="#99000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="2.5"/>
     </LinearLayout>
 
     <!-- Priority Badge -->
@@ -74,5 +82,9 @@
         android:text="HIGH"
         android:textSize="12sp"
         android:textStyle="bold"
-        android:textColor="#FF5252"/>
+        android:textColor="#FF5252"
+        android:shadowColor="#99000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="2.5"/>
 </LinearLayout>

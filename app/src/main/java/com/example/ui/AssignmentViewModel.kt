@@ -168,4 +168,10 @@ class AssignmentViewModel(application: Application) : AndroidViewModel(applicati
             }
         }
     }
+
+    fun refreshWidgets() {
+        viewModelScope.launch {
+            repository.updateWidget()
+        }
+    }
 }
